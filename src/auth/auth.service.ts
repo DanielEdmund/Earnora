@@ -189,13 +189,12 @@ export class AuthService {
       // production logs must never contain password-reset codes.
       if (!config.smtp.host) console.warn(`[auth] password reset code for ${email}: ${code}`);
 
-      // Outbound mail is best-effort and never blocks (or fails) the request:
-      // without SMTP_HOST the code above stays the only delivery channel.
-      void sendMail({ to: email, ...otpMail(code, OTP_TTL_SEC) }).then((res) => {
-        if (res.delivered) console.warn(`[auth] reset code emailed to ${email}`);
-        else if (config.smtp.host) console.warn(`[auth] email delivery failed for ${email} (${res.reason})`);
-        else console.warn(`[auth] email not sent (${res.reason}) — use the code logged above`);
-      });
+      // Wait for the SMTP provider to accept the message; fire-and-forget mail
+      // can be dropped when a serverless invocation freezes after its response.
+      const mail = await sendMail({ to: email, ...otpMail(code, OTP_TTL_SEC) });
+      if (mail.delivered) console.warn(`[auth] reset code emailed to ${email}`);
+      else if (config.smtp.host) console.warn(`[auth] email delivery failed for ${email} (${mail.reason})`);
+      else console.warn(`[auth] email not sent (${mail.reason}) — use the code logged above`);
     }
 
     return { sent: true, expiresInSec: OTP_TTL_SEC };

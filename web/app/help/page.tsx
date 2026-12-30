@@ -31,7 +31,7 @@ export default function HelpPage() {
           <h3>2. Choose a plan</h3>
           <p>
             Plans gate the task feed and withdrawals. You pay once by bank transfer from{' '}
-            <Link href="/plans">₦3,000 for Beginner</Link>, submit the reference, and the payment is released after the
+            <Link href="/plans">₦3,500 for Beginner</Link>, submit the reference, and the payment is released after the
             owner confirms the transfer. Until it is released nothing is credited — including referral bonuses.
           </p>
           <h3>3. Work the daily quota</h3>
@@ -41,8 +41,9 @@ export default function HelpPage() {
           </p>
           <h3>4. Cash out</h3>
           <p>
-            Once your balance reaches <strong>₦15,000</strong>, request a withdrawal any time — it is paid in the daily
-            17:00–19:00 WAT window. Full detail lives on the <Link href="/payouts">Payouts</Link> page.
+            Once your balance reaches your plan&apos;s minimum (₦10,000 on Beginner, ₦15,000 on Intermediate or ₦20,000
+            on Extreme), request a withdrawal on your due date — monthly, or every 2 weeks on Extreme. It is paid in the
+            daily 17:00–19:00 WAT window. Full detail lives on the <Link href="/payouts">Payouts</Link> page.
           </p>
         </div>
       </section>
@@ -68,7 +69,7 @@ export default function HelpPage() {
               so you can see what was wrong instead of guessing.
             </li>
             <li>
-              <strong>You had already claimed today.</strong> Your plan sets a daily quota (3, 6 or 10 tasks) and it
+              <strong>You had already claimed today.</strong> Your plan sets a daily quota (2 tasks) and it
               resets at midnight.
             </li>
           </ul>

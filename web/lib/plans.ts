@@ -13,32 +13,42 @@ export interface PlanDef {
   taskRewardKobo: number;
   /** flat bonus the referrer earns at THEIR plan's rate */
   referralBonusKobo: number;
+  /** minimum withdrawal for this plan, in kobo */
+  minWithdrawalKobo: number;
+  /** how often this plan may withdraw */
+  withdrawalDue: 'monthly' | 'every 2 weeks';
 }
 
 export const PLANS: PlanDef[] = [
   {
     key: 'beginner',
     name: 'Beginner',
-    priceKobo: 300_000,
-    dailyTaskLimit: 3,
+    priceKobo: 350_000,
+    dailyTaskLimit: 2,
     taskRewardKobo: 20_000,
-    referralBonusKobo: 20_000,
+    referralBonusKobo: 10_000,
+    minWithdrawalKobo: 1_000_000,
+    withdrawalDue: 'monthly',
   },
   {
     key: 'intermediate',
     name: 'Intermediate',
-    priceKobo: 650_000,
-    dailyTaskLimit: 6,
-    taskRewardKobo: 30_000,
-    referralBonusKobo: 40_000,
+    priceKobo: 700_000,
+    dailyTaskLimit: 2,
+    taskRewardKobo: 50_000,
+    referralBonusKobo: 10_000,
+    minWithdrawalKobo: 1_500_000,
+    withdrawalDue: 'monthly',
   },
   {
     key: 'extreme',
     name: 'Extreme',
-    priceKobo: 1_050_000,
-    dailyTaskLimit: 10,
-    taskRewardKobo: 40_000,
-    referralBonusKobo: 60_000,
+    priceKobo: 1_450_000,
+    dailyTaskLimit: 2,
+    taskRewardKobo: 80_000,
+    referralBonusKobo: 10_000,
+    minWithdrawalKobo: 2_000_000,
+    withdrawalDue: 'every 2 weeks',
   },
 ];
 

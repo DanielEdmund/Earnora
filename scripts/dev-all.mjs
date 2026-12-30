@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // One command keeps BOTH dev servers alive:
 //
-//   npm run dev        → API (nest --watch, :3000) + web (next dev, :3001)
+//   npm run dev        → API (nest --watch, PORT from .env, default :3000)
+//                        + web (next dev, :3001)
 //
 // If either process dies, it is restarted automatically (the recurring cause
 // of "Failed to fetch" was the API process silently going away). Windows- and
 // POSIX-aware tree-kill so no orphaned node processes are left holding ports.
 import { spawn, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -78,6 +80,12 @@ process.on('exit', () => {
   for (const child of children.values()) killTree(child);
 });
 
-console.log('[dev] starting API (:3000) + web (:3001) — web auto-restarts either if it dies.');
+// Banner only: show the port the API will actually boot with (PORT in .env).
+let apiPort = process.env.PORT || '3000';
+try {
+  const m = readFileSync(path.join(ROOT, '.env'), 'utf8').match(/^PORT=(\d+)/m);
+  if (m) apiPort = m[1];
+} catch { /* no .env — default */ }
+console.log(`[dev] starting API (:${apiPort}) + web (:3001) — web auto-restarts either if it dies.`);
 console.log('[dev] PC: http://localhost:3001   Phone: http://<this-computer-IP>:3001');
 for (const service of SERVICES) start(service);

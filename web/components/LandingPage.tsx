@@ -19,7 +19,7 @@ const FEATURES = [
   {
     icon: 'fa-solid fa-user-group',
     title: 'Flat Referral Bonuses',
-    text: 'Earn ₦200, ₦400 or ₦600 per invitee — the rate of your own plan — paid the moment they buy a plan.',
+    text: 'Earn ₦100 per invitee on every plan — paid the moment they buy a plan.',
   },
   {
     icon: 'fa-solid fa-shield-halved',
@@ -48,8 +48,8 @@ const FAQ = [
     q: 'Which plan should I start with?',
     a: (
       <>
-        Beginner is ₦3,000 for 3 tasks a day at ₦200 each, Intermediate is ₦6,500 for 6 tasks a day at ₦300 each, and
-        Extreme is ₦10,500 for 10 tasks a day at ₦400 each. Plans are one-time payments with no expiry — your daily
+        Beginner is ₦3,500 for 2 tasks a day at ₦200 each, Intermediate is ₦7,000 for 2 tasks a day at ₦500 each, and
+        Extreme is ₦14,500 for 2 tasks a day at ₦800 each. Plans are one-time payments with no expiry — your daily
         task quota still resets every day at midnight. The full comparison sits on the{' '}
         <Link href="/plans">Plans &amp; pricing</Link> page.
       </>
@@ -59,9 +59,10 @@ const FAQ = [
     q: 'How fast are withdrawals?',
     a: (
       <>
-        You can request a withdrawal any time once you own a plan. The minimum is ₦15,000; requests are reserved
-        instantly and paid during the daily 17:00–19:00 WAT window — failed transfers auto-retry, then reverse back to
-        your balance. Step by step, see <Link href="/payouts">Payouts &amp; withdrawals</Link>.
+        Once you own a plan you can withdraw on its due date — monthly, or every 2 weeks on Extreme. The minimum is
+        ₦10,000 on Beginner, ₦15,000 on Intermediate and ₦20,000 on Extreme; requests are reserved instantly and paid
+        during the daily 17:00–19:00 WAT window — failed transfers auto-retry, then reverse back to your balance. Step
+        by step, see <Link href="/payouts">Payouts &amp; withdrawals</Link>.
       </>
     ),
   },
@@ -70,8 +71,7 @@ const FAQ = [
     a: (
       <>
         When someone registers with your code and buys a plan, you are credited instantly from their plan fee — at the
-        rate of the plan <em>you</em> are on: ₦200 on Beginner, ₦400 on Intermediate and ₦600 on Extreme. Upgrade once
-        and every future invite pays more. Worked examples are on the{' '}
+        same ₦100 rate on every plan. Worked examples are on the{' '}
         <Link href="/referral-program">referral programme</Link> page.
       </>
     ),
@@ -89,7 +89,7 @@ const FAQ = [
 
 const STEPS = [
   { n: '1', title: 'Sign Up', text: 'Register with your email and phone — no KYC required.' },
-  { n: '2', title: 'Choose a Plan', text: 'Pay once by bank transfer — from ₦3,000. No expiry, no monthly fees.' },
+  { n: '2', title: 'Choose a Plan', text: 'Pay once by bank transfer - from ₦3,500. No expiry, no monthly fees.' },
   { n: '3', title: 'Earn', text: 'Complete daily tasks, refer friends and cash out to your bank.' },
 ];
 
@@ -150,7 +150,7 @@ export default function LandingPage() {
             I already have one
           </Link>
         </div>
-        <p className="helper">Free to sign up — pick a plan (from ₦3,000, one-time) to unlock tasks &amp; withdrawals.</p>
+        <p className="helper">Free to sign up - pick a plan (from ₦3,500, one-time) to unlock tasks &amp; withdrawals.</p>
       </section>
 
       <section className="band">

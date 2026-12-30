@@ -1,23 +1,30 @@
-import AdSenseSnippet from '@/components/AdSenseSnippet';
-import LandingPage from '@/components/LandingPage';
+'use client';
+
+import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
+import CinematicAuth from '@/components/cinematic/CinematicAuth';
 
 /**
- * `/` is the marketing page: hero, how-it-works, features, stats, FAQ.
- *
- * It used to open straight into the cinematic auth screen, which meant the
- * very first screen Google (and every AdSense reviewer) landed on was an
- * animated login form — a screen without publisher content. That is exactly
- * what "Google-served ads on screens without publisher-content" flags.
- *
- * The cinematic intro still plays at `/login` (deep links with ?ref= / ?mode=
- * are forwarded there by LandingPage), so the auth experience is unchanged.
- * The AdSense snippet renders here (and on /terms) — nowhere else.
+ * `/` opens straight into the Earnora cinematic auth animation.
+ * There is no marketing landing screen before it any more.
+ * Deep links such as `/?ref=CODE` and `/?mode=login` are still honoured.
  */
+function Screen() {
+  const params = useSearchParams();
+  const ref = params.get('ref');
+
+  return (
+    <CinematicAuth
+      initialMode={params.get('mode') === 'login' ? 'login' : 'register'}
+      initialReferralCode={ref ? ref.toUpperCase() : ''}
+    />
+  );
+}
+
 export default function RootPage() {
   return (
-    <>
-      <AdSenseSnippet />
-      <LandingPage />
-    </>
+    <Suspense fallback={null}>
+      <Screen />
+    </Suspense>
   );
 }

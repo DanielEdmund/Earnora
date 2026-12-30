@@ -36,6 +36,7 @@ export interface MeResponse {
   };
   settings: {
     minWithdrawalKobo: number;
+    withdrawalDue: 'monthly' | 'every 2 weeks';
     withdrawalWindow: string;
     timezone: string;
   };

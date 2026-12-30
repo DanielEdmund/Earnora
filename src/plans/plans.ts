@@ -1,10 +1,14 @@
 /**
  * The product's earning plans — the single source of truth for pricing,
- * daily task quotas, per-task rewards and the flat per-referral bonus.
+ * daily task quotas, per-task rewards, the flat per-referral bonus, and
+ * per-plan withdrawal minimums and due dates.
  * Purchasing a plan is a one-time payment (no expiry) and unlocks the
  * task feed and withdrawals.
  */
 export type PlanKey = 'beginner' | 'intermediate' | 'extreme';
+
+/** How often a plan may request a payout. */
+export type WithdrawalDue = 'monthly' | 'every 2 weeks';
 
 export interface PlanDef {
   key: PlanKey;
@@ -17,37 +21,52 @@ export interface PlanDef {
   taskRewardKobo: number;
   /** flat bonus paid to the REFERRER (at their plan's rate) when someone they invited buys a plan */
   referralBonusKobo: number;
+  /** minimum withdrawal for this plan, in kobo */
+  minWithdrawalKobo: number;
+  /** how often this plan may withdraw */
+  withdrawalDue: WithdrawalDue;
 }
 
 export const PLANS: Record<PlanKey, PlanDef> = {
   beginner: {
     key: 'beginner',
     name: 'Beginner',
-    priceKobo: 300_000,
-    dailyTaskLimit: 3,
+    priceKobo: 350_000,
+    dailyTaskLimit: 2,
     taskRewardKobo: 20_000,
-    referralBonusKobo: 20_000,
+    referralBonusKobo: 10_000,
+    minWithdrawalKobo: 1_000_000,
+    withdrawalDue: 'monthly',
   },
   intermediate: {
     key: 'intermediate',
     name: 'Intermediate',
-    priceKobo: 650_000,
-    dailyTaskLimit: 6,
-    taskRewardKobo: 30_000,
-    referralBonusKobo: 40_000,
+    priceKobo: 700_000,
+    dailyTaskLimit: 2,
+    taskRewardKobo: 50_000,
+    referralBonusKobo: 10_000,
+    minWithdrawalKobo: 1_500_000,
+    withdrawalDue: 'monthly',
   },
   extreme: {
     key: 'extreme',
     name: 'Extreme',
-    priceKobo: 1_050_000,
-    dailyTaskLimit: 10,
-    taskRewardKobo: 40_000,
-    referralBonusKobo: 60_000,
+    priceKobo: 1_450_000,
+    dailyTaskLimit: 2,
+    taskRewardKobo: 80_000,
+    referralBonusKobo: 10_000,
+    minWithdrawalKobo: 2_000_000,
+    withdrawalDue: 'every 2 weeks',
   },
 };
 
 export const PLAN_KEYS = Object.keys(PLANS) as PlanKey[];
 export const PLAN_LIST: PlanDef[] = PLAN_KEYS.map((k) => PLANS[k]);
+
+/** Days between payouts for a plan's withdrawal cadence. */
+export function withdrawalCadenceDays(due: WithdrawalDue): number {
+  return due === 'every 2 weeks' ? 14 : 30;
+}
 
 /** Highest per-task payout any plan produces — advertiser budgets must cover it. */
 export const MAX_PLAN_REWARD_KOBO = Math.max(...PLAN_LIST.map((p) => p.taskRewardKobo));

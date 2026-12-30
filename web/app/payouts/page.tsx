@@ -5,7 +5,7 @@ import ContentShell from '@/components/content/ContentShell';
 export const metadata: Metadata = {
   title: 'Payouts & Withdrawals — Earnora',
   description:
-    'How Earnora withdrawals work: ₦15,000 minimum, the daily 17:00–19:00 WAT payout window, bank transfer retries, automatic reversals and ledger statements.',
+    'How Earnora withdrawals work: per-plan minimums (₦10,000 / ₦15,000 / ₦20,000), monthly or biweekly withdrawal due dates, the daily 17:00–19:00 WAT payout window, bank transfer retries and automatic reversals.',
 };
 
 export default function PayoutsPage() {
@@ -26,7 +26,13 @@ export default function PayoutsPage() {
             <tbody>
               <tr>
                 <td>Minimum</td>
-                <td>₦15,000 per request</td>
+                <td>
+                  ₦10,000 (Beginner), ₦15,000 (Intermediate), ₦20,000 (Extreme) per request
+                </td>
+              </tr>
+              <tr>
+                <td>Withdrawal due</td>
+                <td>Monthly on Beginner and Intermediate; every 2 weeks on Extreme</td>
               </tr>
               <tr>
                 <td>Payout window</td>
@@ -38,7 +44,7 @@ export default function PayoutsPage() {
               </tr>
               <tr>
                 <td>When you can request</td>
-                <td>Any time — the request is queued and paid in the next window</td>
+                <td>Once per plan due date — the request is queued and paid in the next window</td>
               </tr>
               <tr>
                 <td>Cost</td>
@@ -113,10 +119,12 @@ export default function PayoutsPage() {
       <section className="band faq">
         <h2>Payout questions</h2>
         <details>
-          <summary>Why is there a ₦15,000 minimum?</summary>
+          <summary>Why is there a minimum?</summary>
           <p>
-            Bank transfers carry a fixed cost per instruction. Batching requests above ₦15,000 keeps the daily window
-            small enough to settle every account in one run instead of leaving small balances queued.
+            Bank transfers carry a fixed cost per instruction. Batching requests above your plan&apos;s minimum —
+            ₦10,000 on Beginner, ₦15,000 on Intermediate and ₦20,000 on Extreme — keeps the daily window small enough
+            to settle every account in one run instead of leaving small balances queued. Your plan also sets how often
+            you can withdraw: monthly, or every 2 weeks on Extreme.
           </p>
         </details>
         <details>
@@ -151,8 +159,8 @@ export default function PayoutsPage() {
       </section>
 
       <section className="cta-band">
-        <h2>Earn first, cash out daily</h2>
-        <p>Open a plan, complete tasks, and request your payout before 19:00 WAT.</p>
+        <h2>Earn first, cash out on your plan&apos;s schedule</h2>
+        <p>Open a plan, complete tasks, and request your payout on your due date before 19:00 WAT.</p>
         <Link href="/login?mode=register" className="btn">
           Create your account
         </Link>

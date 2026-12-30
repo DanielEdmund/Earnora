@@ -5,13 +5,13 @@ import ContentShell from '@/components/content/ContentShell';
 export const metadata: Metadata = {
   title: 'Plans & Pricing — Earnora',
   description:
-    'Compare Earnora plans: Beginner ₦3,000, Intermediate ₦6,500 and Extreme ₦10,500 — one-time payment, no expiry, daily task quotas and referral rates explained.',
+    'Compare Earnora plans: Beginner ₦3,500, Intermediate ₦7,000 and Extreme ₦14,500 — one-time payment, no expiry, daily task quotas and referral rates explained.',
 };
 
 const PLANS = [
-  ['Beginner', '₦3,000', '3 tasks / day', '₦200', '₦200'],
-  ['Intermediate', '₦6,500', '6 tasks / day', '₦300', '₦400'],
-  ['Extreme', '₦10,500', '10 tasks / day', '₦400', '₦600'],
+  ['Beginner', '₦3,500', '2 tasks / day', '₦200', '₦100', '₦10,000', 'Monthly'],
+  ['Intermediate', '₦7,000', '2 tasks / day', '₦500', '₦100', '₦15,000', 'Monthly'],
+  ['Extreme', '₦14,500', '2 tasks / day', '₦800', '₦100', '₦20,000', 'Every 2 weeks'],
 ];
 
 export default function PlansPage() {
@@ -37,6 +37,8 @@ export default function PlansPage() {
                 <th>Daily task quota</th>
                 <th>Paid per approved task</th>
                 <th>Paid per referral who joins</th>
+                <th>Minimum withdrawal</th>
+                <th>Withdrawal due</th>
               </tr>
             </thead>
             <tbody>
@@ -47,6 +49,8 @@ export default function PlansPage() {
                   <td>{p[2]}</td>
                   <td>{p[3]}</td>
                   <td>{p[4]}</td>
+                  <td>{p[5]}</td>
+                  <td>{p[6]}</td>
                 </tr>
               ))}
             </tbody>
@@ -69,8 +73,9 @@ export default function PlansPage() {
               bot farms and throwaway accounts out of advertiser campaigns.
             </li>
             <li>
-              <strong>Withdrawals.</strong> You can request a payout once you own a plan (minimum ₦15,000 — see{' '}
-              <Link href="/payouts">Payouts</Link>).
+              <strong>Withdrawals.</strong> You can request a payout once you own a plan — the minimum is ₦10,000 on
+              Beginner, ₦15,000 on Intermediate and ₦20,000 on Extreme, due monthly (every 2 weeks on Extreme). See{' '}
+              <Link href="/payouts">Payouts</Link>.
             </li>
             <li>
               <strong>Referral income.</strong> Referral bonuses are paid at <em>your</em> plan&apos;s rate, so an
@@ -123,7 +128,7 @@ export default function PlansPage() {
         <details>
           <summary>Which plan should a beginner take?</summary>
           <p>
-            Beginner (₦3,000) is the lowest-risk way to learn the task flow and the payout cycle. If you already know
+            Beginner (₦3,500) is the lowest-risk way to learn the task flow and the payout cycle. If you already know
             you will refer people, Intermediate and Extreme pay more per invite as well as more per task.
           </p>
         </details>

@@ -61,7 +61,7 @@ const STATUS_BADGE: Record<string, string> = {
 };
 
 export default function WalletPage() {
-  const { me, loading, refresh, logout } = useAuth();
+  const { me, loading, error, refresh, logout } = useAuth();
   const [win, setWin] = useState<WindowStatus | null>(null);
   const [entries, setEntries] = useState<LedgerEntry[]>([]);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
@@ -128,7 +128,7 @@ export default function WalletPage() {
     }
   }
 
-  if (loading || !me) {
+  if (loading) {
     return (
       <div className="auth-wrap">
         <div className="auth-card center">
@@ -138,8 +138,23 @@ export default function WalletPage() {
     );
   }
 
+  if (!me) {
+    return (
+      <div className="auth-wrap">
+        <div className="auth-card center">
+          <p className="muted mb">{error || "Couldn't load your wallet."}</p>
+          <div className="flex gap" style={{ justifyContent: 'center' }}>
+            <button className="btn sm" onClick={() => void refresh()}>Retry</button>
+            <Link href="/login" className="btn secondary sm">Sign in</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const noPlan = !me.user.plan;
-  const minNaira = Math.round((me.settings?.minWithdrawalKobo ?? 1_500_000) / 100);
+  const minNaira = Math.round((me.settings?.minWithdrawalKobo ?? 1_000_000) / 100);
+  const withdrawalDue = me.settings?.withdrawalDue ?? 'monthly';
 
   return (
     <Shell active="wallet" balanceKobo={me.wallet?.available_kobo} email={me.user.email} role={me.user.role} onLogout={logout}>
@@ -168,8 +183,8 @@ export default function WalletPage() {
           <div className="txt">
             <b>No plan yet — tasks & withdrawals are locked.</b>
             <div className="small muted">
-              Choose a plan (from ₦3,000, one-time) to unlock your daily tasks and withdrawals. Referral bonuses of
-              ₦200–₦600 start with your own plan.
+              Choose a plan (from ₦3,500, one-time) to unlock your daily tasks and withdrawals. Referral bonuses of
+              ₦100 on every plan.
             </div>
           </div>
           <Link href="/dashboard#plans" className="btn">
@@ -205,8 +220,8 @@ export default function WalletPage() {
         <div className="card">
           <h2>Withdraw</h2>
           <p className="muted small mb">
-            Minimum ₦{minNaira.toLocaleString()}, one withdrawal per window. Enter your bank details in the form that
-            pops up — failed transfers auto-retry, then reverse to your balance.
+            Minimum ₦{minNaira.toLocaleString()}, one withdrawal {withdrawalDue}. Enter your bank details in the form
+            that pops up — failed transfers auto-retry, then reverse to your balance.
           </p>
           <button className="btn block" onClick={() => { setMsg(null); setShowWithdraw(true); }}>
             Request withdrawal
@@ -345,7 +360,7 @@ export default function WalletPage() {
                 {busy ? <span className="spinner" /> : null} Request withdrawal
               </button>
               <p className="muted small mt">
-                One withdrawal per window per user. Funds are reserved instantly and paid when the window opens.
+                One withdrawal {withdrawalDue} per user. Funds are reserved instantly and paid when the window opens.
               </p>
             </form>
           </div>

@@ -5,13 +5,13 @@ import ContentShell from '@/components/content/ContentShell';
 export const metadata: Metadata = {
   title: 'Referral Programme — Earnora',
   description:
-    'Earn ₦200, ₦400 or ₦600 per referral on Earnora — paid instantly from their plan fee at your own plan rate, on direct invites only.',
+    'Earn ₦100 per referral on every Earnora plan — paid instantly from their plan fee, on direct invites only.',
 };
 
 const RATES = [
-  ['Beginner', '₦200', '3 tasks / day'],
-  ['Intermediate', '₦400', '6 tasks / day'],
-  ['Extreme', '₦600', '10 tasks / day'],
+  ['Beginner', '₦100', '2 tasks / day'],
+  ['Intermediate', '₦100', '2 tasks / day'],
+  ['Extreme', '₦100', '2 tasks / day'],
 ];
 
 export default function ReferralProgramPage() {
@@ -93,20 +93,17 @@ export default function ReferralProgramPage() {
           </p>
           <ul>
             <li>
-              Five friends buy plans → Amara earns <strong>₦400 × 5 = ₦2,000</strong> (her plan&apos;s rate).
+              Five friends buy plans → Amara earns <strong>₦100 × 5 = ₦500</strong>.
             </li>
             <li>
-              Had she stayed on <strong>Beginner</strong>, the same five invites would have paid{' '}
-              <strong>₦200 × 5 = ₦1,000</strong>.
+              On <strong>Beginner</strong>, the same five invites would still pay <strong>₦100 × 5 = ₦500</strong>.
             </li>
             <li>
-              Had she upgraded to <strong>Extreme</strong> first, they would have paid{' '}
-              <strong>₦600 × 5 = ₦3,000</strong>.
+              On <strong>Extreme</strong>, the same five invites would also pay <strong>₦100 × 5 = ₦500</strong>.
             </li>
           </ul>
           <p>
-            That is the whole strategy: <strong>upgrade, then invite</strong> — the plan you hold decides what every
-            future invite is worth.
+            Every plan now uses the same flat referral reward; task earnings depend on your selected plan.
           </p>
         </div>
       </section>

@@ -11,7 +11,7 @@ import { config } from '../config';
 import { DB, Db } from '../common/db';
 import { TOPICS, OutboxService } from '../common/events';
 import { currentWindowDate, windowStatus, WindowStatus } from '../common/time';
-import { planDef } from '../plans/plans';
+import { planDef, withdrawalCadenceDays } from '../plans/plans';
 import { refundReserve, reserveFunds, settleReserve } from '../wallet/ledger';
 
 export interface WithdrawalRequest {
@@ -40,9 +40,10 @@ export class WithdrawalsService {
    *    so a double-click can never over-withdraw.
    */
   async request(userId: string, dto: WithdrawalRequest): Promise<{ id: string; status: string }> {
-    // withdrawals are plan-gated: no plan → no payouts
+    // withdrawals are plan-gated: no plan → no payouts; the plan also sets the minimum and cadence
     const owner = await this.db.query<{ plan: string | null }>(`SELECT plan FROM users WHERE id = $1`, [userId]);
-    if (!planDef(owner.rows[0]?.plan)) {
+    const plan = planDef(owner.rows[0]?.plan);
+    if (!plan) {
       throw new ForbiddenException('Purchase a plan to unlock withdrawals');
     }
 
@@ -53,8 +54,24 @@ export class WithdrawalsService {
         window: status,
       });
     }
-    if (!Number.isInteger(dto.amountKobo) || dto.amountKobo < config.withdrawal.minKobo) {
-      throw new BadRequestException(`Minimum withdrawal is ${config.withdrawal.minKobo / 100} NGN`);
+    if (!Number.isInteger(dto.amountKobo) || dto.amountKobo < plan.minWithdrawalKobo) {
+      throw new BadRequestException(`Minimum withdrawal is ${plan.minWithdrawalKobo / 100} NGN`);
+    }
+    // one payout per plan cadence: monthly, or every 2 weeks on Extreme
+    const last = await this.db.query<{ requested_at: Date }>(
+      `SELECT requested_at FROM withdrawals
+        WHERE user_id = $1 AND status <> 'reversed'
+        ORDER BY requested_at DESC LIMIT 1`,
+      [userId],
+    );
+    if (last.rows[0]) {
+      const nextAt = new Date(new Date(last.rows[0].requested_at).getTime() + withdrawalCadenceDays(plan.withdrawalDue) * 24 * 60 * 60 * 1000);
+      if (Date.now() < nextAt.getTime()) {
+        throw new ConflictException({
+          message: `Your ${plan.name} plan allows one withdrawal ${plan.withdrawalDue}. Next withdrawal on ${nextAt.toISOString().slice(0, 10)}.`,
+          nextWithdrawalAt: nextAt.toISOString(),
+        });
+      }
     }
     if (!/^\d{10}$/.test(dto.accountNumber)) {
       throw new BadRequestException('Account number must be 10 digits');

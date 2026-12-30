@@ -220,8 +220,11 @@ export class AdminController {
   // ── Tasks: performance board (claims vs quota vs budget) ──────────────────
 
   @Get('admin/tasks')
-  async tasks() {
-    const r = await this.db.query(`
+  async tasks(@Query('limit') limit = '25', @Query('offset') offset = '0') {
+    const lim = Math.min(100, Math.max(1, Number(limit) || 25));
+    const off = Math.max(0, Number(offset) || 0);
+    const [rows, total] = await Promise.all([
+      this.db.query(`
       SELECT t.id, t.title, t.link, t.category, t.plan_key, t.status, t.quota, t.claimed_count, t.approved_count,
              t.requires_admin, t.created_at,
              t.spent_kobo::float8  AS spent_kobo,
@@ -233,9 +236,11 @@ export class AdminController {
              (SELECT count(*) FROM task_claims c WHERE c.task_id = t.id AND c.status = 'claimed')::int     AS in_progress
         FROM tasks t
        ORDER BY t.created_at DESC
-       LIMIT 100
-    `);
-    return r.rows;
+       LIMIT $1 OFFSET $2
+    `, [lim, off]),
+      this.db.query(`SELECT count(*)::int AS total FROM tasks`),
+    ]);
+    return { rows: rows.rows, total: total.rows[0].total, limit: lim, offset: off };
   }
 
   // ── Risk: resolve a fraud flag from the triage queue ──────────────────────

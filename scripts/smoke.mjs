@@ -8,11 +8,18 @@
  * nothing before admin approval, /payments/simulate is gone (404) and the
  * PSP webhook is shut (404) while PSP_MODE=simulated.
  *
- * Run: node scripts/smoke.mjs   (server must be up on :3000,
+ * Run: node scripts/smoke.mjs   (server must be up on the PORT from .env,
  *      started with MIN_WITHDRAWAL_KOBO=10000 so the payout check fits) */
 import { createHash, randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
-const BASE = process.env.BASE_URL || 'http://localhost:3000';
+// Honor PORT from .env (same value the API boots with); BASE_URL overrides.
+let port = process.env.PORT || '3000';
+try {
+  const m = readFileSync(new URL('../.env', import.meta.url), 'utf8').match(/^PORT=(\d+)/m);
+  if (m) port = m[1];
+} catch { /* no .env — keep the default */ }
+const BASE = process.env.BASE_URL || `http://localhost:${port}`;
 const results = [];
 let failures = 0;
 
@@ -127,14 +134,24 @@ async function main() {
   const plans = catalog.body?.plans ?? [];
   check('plan catalog: 3 plans', catalog.status === 200 && plans.length === 3, `count=${plans.length}`);
   check(
-    'plan prices: ₦3,000 / ₦6,500 / ₦10,500',
-    plans[0]?.priceKobo === 300_000 && plans[1]?.priceKobo === 650_000 && plans[2]?.priceKobo === 1_050_000,
+    'plan prices: ₦3,500 / ₦7,000 / ₦14,500',
+    plans[0]?.priceKobo === 350_000 && plans[1]?.priceKobo === 700_000 && plans[2]?.priceKobo === 1_450_000,
     plans.map((p) => p.priceKobo).join('/'),
   );
   check(
-    'quotas: 3 / 6 / 10 tasks per day',
-    plans[0]?.dailyTaskLimit === 3 && plans[1]?.dailyTaskLimit === 6 && plans[2]?.dailyTaskLimit === 10,
+    'quotas: 2 / 2 / 2 tasks per day',
+    plans[0]?.dailyTaskLimit === 2 && plans[1]?.dailyTaskLimit === 2 && plans[2]?.dailyTaskLimit === 2,
     plans.map((p) => p.dailyTaskLimit).join('/'),
+  );
+  check(
+    'per-plan withdrawal minimums: ₦10k / ₦15k / ₦20k',
+    plans[0]?.minWithdrawalKobo === 1_000_000 && plans[1]?.minWithdrawalKobo === 1_500_000 && plans[2]?.minWithdrawalKobo === 2_000_000,
+    plans.map((p) => p.minWithdrawalKobo).join('/'),
+  );
+  check(
+    'withdrawal due: monthly / monthly / every 2 weeks',
+    plans[0]?.withdrawalDue === 'monthly' && plans[1]?.withdrawalDue === 'monthly' && plans[2]?.withdrawalDue === 'every 2 weeks',
+    plans.map((p) => p.withdrawalDue).join('/'),
   );
   check(
     'per-task rewards: ₦200 / ₦300 / ₦400',
@@ -199,7 +216,7 @@ async function main() {
   const forgedHook = await api('/webhooks/paystack', {
     method: 'POST',
     headers: { 'x-paystack-signature': 'deadbeef'.repeat(16) },
-    body: JSON.stringify({ event: 'charge.success', data: { reference: aliceRef, amount: 300_000 } }),
+    body: JSON.stringify({ event: 'charge.success', data: { reference: aliceRef, amount: 350_000 } }),
   });
   check('webhook disabled in manual mode (404)', forgedHook.status === 404, `status=${forgedHook.status}`);
 
@@ -275,7 +292,7 @@ async function main() {
   check('claim accepted', claim.status === 201 || claim.status === 200, `status=${claim.status} ${JSON.stringify(claim.body)}`);
   check(
     'daily usage counter in claim response',
-    claim.body?.tasksToday === 1 && claim.body?.dailyTaskLimit === 3,
+    claim.body?.tasksToday === 1 && claim.body?.dailyTaskLimit === 2,
     `${claim.body?.tasksToday}/${claim.body?.dailyTaskLimit}`,
   );
   const claimId = claim.body?.claimId;
@@ -360,11 +377,11 @@ async function main() {
   check('window status reported', typeof win.body?.open === 'boolean', JSON.stringify(win.body));
 
   const balanceKobo = Number(wallet.body?.available_kobo);
-  const minKobo = Number(bobMe.body?.settings?.minWithdrawalKobo) || 1_500_000;
+  const minKobo = Number(bobMe.body?.settings?.minWithdrawalKobo) || 1_000_000;
 
   if (balanceKobo >= minKobo) {
-    // session earnings cover the live minimum → exercise the full payout chain
-    // (run the suite with MIN_WITHDRAWAL_KOBO=10000 to reach this path)
+    // session earnings cover the plan minimum → exercise the full payout chain
+    // (fund the wallet above the plan minimum to reach this path)
     const wdAmount = Math.min(minKobo, balanceKobo);
     check('balance covers test withdrawal', balanceKobo >= wdAmount && wdAmount > 0, `amount=${wdAmount}`);
 
@@ -397,7 +414,7 @@ async function main() {
       );
     }
   } else {
-    // live minimum (₦15,000) exceeds what a single session can earn →
+    // per-plan minimum (Bob is Beginner: ₦10,000) exceeds what a session can earn →
     // verify the policy itself rejects under-minimum requests
     const tooSmall = await post('/withdrawals', bobTok, {
       amountKobo: balanceKobo || 1,
@@ -411,7 +428,7 @@ async function main() {
     );
     skip(
       'withdrawal admit/payout chain',
-      `session balance ₦${balanceKobo / 100} < live min ₦${minKobo / 100} — re-run with MIN_WITHDRAWAL_KOBO=10000 to exercise payouts`,
+      `session balance ₦${balanceKobo / 100} < plan min ₦${minKobo / 100} — fund the wallet above the plan minimum to exercise payouts`,
     );
   }
 

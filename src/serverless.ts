@@ -10,6 +10,7 @@ import { OutboxRelay } from './common/events';
 import { TasksService } from './tasks/tasks.service';
 import { TasksWorker } from './tasks/tasks.worker';
 import { PayoutBatcher } from './withdrawals/payout.batcher';
+import { waitForPendingMail } from './mail/mailer';
 
 /**
  * Serverless entry for the whole API.
@@ -156,6 +157,12 @@ async function proxyToApi(req: Request, targetPath: string): Promise<Response> {
   const origin = (process.env.API_PROXY_ORIGIN || 'http://localhost:3000').replace(/\/+$/, '');
   const headers = new Headers(req.headers);
   headers.delete('host');
+  // Hop-by-hop / framing headers must never be forwarded: fetch re-frames the
+  // body itself (a stale content-length → UND_ERR_REQ_CONTENT_LENGTH_MISMATCH)
+  // and undici rejects `Expect: 100-continue` outright (UND_ERR_NOT_SUPPORTED).
+  for (const h of ['expect', 'content-length', 'transfer-encoding', 'connection', 'keep-alive', 'proxy-connection', 'te', 'trailer', 'upgrade']) {
+    headers.delete(h);
+  }
   const method = req.method.toUpperCase();
   const body = method === 'GET' || method === 'HEAD' ? undefined : await req.arrayBuffer();
 
@@ -203,6 +210,7 @@ let lastPiggyback = 0;
  */
 export async function maybeTick(): Promise<void> {
   if (!process.env.VERCEL) return; // local/long-running process has real timers
+  await waitForPendingMail();
   const now = Date.now();
   if (now - lastPiggyback < 45_000) return;
   lastPiggyback = now;

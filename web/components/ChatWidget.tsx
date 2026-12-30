@@ -53,7 +53,7 @@ const QUICK: { label: string; reply: string }[] = [
   {
     label: 'Withdrawals',
     reply:
-      'Withdrawals run daily between 5:00 PM and 7:00 PM (Africa/Lagos). Head to Wallet → Withdraw once your balance is at or above the minimum — payouts land in your bank account the same window.',
+      'Payouts run daily between 5:00 PM and 7:00 PM (Africa/Lagos). Your plan sets when you can withdraw — monthly (Beginner/Intermediate) or every 2 weeks (Extreme) — and the minimum (₦10,000 / ₦15,000 / ₦20,000). Head to Wallet → Withdraw on your due date; payouts land in your bank account in the same window.',
   },
   {
     label: 'Referrals',

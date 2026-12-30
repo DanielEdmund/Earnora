@@ -227,14 +227,14 @@ describe('flat referral bonus on plan purchase', () => {
     const newbie = await makeUser({ referrer });
     const svc = new ReferralsService(db, new OutboxService(db));
 
-    // platform collected the ₦10,500 Extreme fee
+    // platform collected the ₦14,500 Extreme fee
     await db.transaction((q) =>
       postTransaction(q, {
         idempotencyKey: 'pay:REFX1',
         type: 'plan_purchase',
-        totalKobo: 1_050_000,
+        totalKobo: 1_450_000,
         moves: [
-          { walletId: '00000000-0000-0000-0000-000000000001', deltaKobo: 1_050_000, entryType: 'plan_fee', moveKey: 'platform' },
+          { walletId: '00000000-0000-0000-0000-000000000001', deltaKobo: 1_450_000, entryType: 'plan_fee', moveKey: 'platform' },
         ],
       }),
     );
@@ -245,15 +245,15 @@ describe('flat referral bonus on plan purchase', () => {
 
     expect(credits).toHaveLength(1);
     expect(credits[0].beneficiaryId).toBe(referrer);
-    expect(credits[0].amountKobo).toBe(60_000); // Extreme referrer rate = ₦600
-    expect(await balanceOf(referrer)).toBe(60_000);
+    expect(credits[0].amountKobo).toBe(10_000); // Every plan's referrer rate = ₦100
+    expect(await balanceOf(referrer)).toBe(10_000);
 
     // replay: unique referral_credits row + commission:REFX1 envelope → no second credit
     const again = await db.transaction((q) =>
       svc.creditOnPlanPurchase(q, { purchasedUserId: newbie, purchaseRef: 'REFX1' }),
     );
     expect(again).toHaveLength(0);
-    expect(await balanceOf(referrer)).toBe(60_000);
+    expect(await balanceOf(referrer)).toBe(10_000);
   });
 
   test('referrer without a plan earns nothing', async () => {
@@ -277,9 +277,9 @@ describe('flat referral bonus on plan purchase', () => {
       postTransaction(q, {
         idempotencyKey: 'pay:REFX3',
         type: 'plan_purchase',
-        totalKobo: 1_050_000,
+        totalKobo: 1_450_000,
         moves: [
-          { walletId: '00000000-0000-0000-0000-000000000001', deltaKobo: 1_050_000, entryType: 'plan_fee', moveKey: 'platform' },
+          { walletId: '00000000-0000-0000-0000-000000000001', deltaKobo: 1_450_000, entryType: 'plan_fee', moveKey: 'platform' },
         ],
       }),
     );
@@ -288,8 +288,8 @@ describe('flat referral bonus on plan purchase', () => {
       svc.creditOnPlanPurchase(q, { purchasedUserId: newbie, purchaseRef: 'REFX3' }),
     );
     expect(credits).toHaveLength(1);
-    expect(credits[0].amountKobo).toBe(20_000); // referrer's Beginner rate = ₦200
-    expect(await balanceOf(referrer)).toBe(20_000);
+    expect(credits[0].amountKobo).toBe(10_000); // referrer's Beginner rate = ₦100
+    expect(await balanceOf(referrer)).toBe(10_000);
   });
 });
 

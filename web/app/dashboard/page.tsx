@@ -115,12 +115,26 @@ export default function DashboardPage() {
     setTimeout(() => setCopied(false), 1500);
   }
 
-  if (loading || !me) {
+  if (loading) {
     return (
       <div className="auth-wrap">
         <div className="auth-card center">
           <span className="spinner" style={{ color: 'var(--accent)' }} />
           <p className="muted mt">Loading your dashboard…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!me) {
+    return (
+      <div className="auth-wrap">
+        <div className="auth-card center">
+          <p className="muted mb">{error || "Couldn't load your dashboard."}</p>
+          <div className="flex gap" style={{ justifyContent: 'center' }}>
+            <button className="btn sm" onClick={() => void refresh()}>Retry</button>
+            <Link href="/login" className="btn secondary sm">Sign in</Link>
+          </div>
         </div>
       </div>
     );
@@ -201,7 +215,7 @@ export default function DashboardPage() {
               <i className="fa-solid fa-bolt" />
             </span>
             <span className="lbl">Get plan</span>
-            <span className="sub">from ₦3,000</span>
+            <span className="sub">from ₦3,500</span>
           </a>
         ) : (
           <Link href="/wallet" className="quick-tile">
@@ -220,7 +234,7 @@ export default function DashboardPage() {
             <b>Purchase a plan to start earning.</b>
             <div className="small muted">
               Tasks and withdrawals unlock the moment your plan payment lands. One payment, no expiry — and your plan
-              also sets your referral rate (₦200 / ₦400 / ₦600 per invitee who joins).
+              and each plan pays ₦100 per referral who joins.
             </div>
           </div>
           <a href="#plans" className="btn">
@@ -282,9 +296,6 @@ export default function DashboardPage() {
                   </li>
                   <li>
                     <i className="fa-solid fa-check" /> {naira(p.referralBonusKobo)} per referral who joins
-                  </li>
-                  <li>
-                    <i className="fa-solid fa-check" /> Unlocks withdrawals (min ₦15,000)
                   </li>
                   <li>
                     <i className="fa-solid fa-check" /> No expiry — daily quota resets at midnight

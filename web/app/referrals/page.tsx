@@ -18,7 +18,7 @@ interface ReferralSummary {
 }
 
 export default function ReferralsPage() {
-  const { me, loading, logout } = useAuth();
+  const { me, loading, error, refresh, logout } = useAuth();
   const [ref, setRef] = useState<ReferralSummary | null>(null);
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const [msg, setMsg] = useState('');
@@ -36,11 +36,25 @@ export default function ReferralsPage() {
     setTimeout(() => setCopied(null), 1500);
   }
 
-  if (loading || !me || !ref) {
+  if (loading) {
     return (
       <div className="auth-wrap">
         <div className="auth-card center">
           <span className="spinner" style={{ color: 'var(--accent)' }} />
+        </div>
+      </div>
+    );
+  }
+
+  if (!me || !ref) {
+    return (
+      <div className="auth-wrap">
+        <div className="auth-card center">
+          <p className="muted mb">{!me ? (error || "Couldn't load your account.") : "Couldn't load referrals."}</p>
+          <div className="flex gap" style={{ justifyContent: 'center' }}>
+            <button className="btn sm" onClick={() => void refresh()}>Retry</button>
+            <Link href="/login" className="btn secondary sm">Sign in</Link>
+          </div>
         </div>
       </div>
     );
@@ -78,8 +92,8 @@ export default function ReferralsPage() {
           <div className="txt">
             <b>You need a plan to earn referral bonuses.</b>
             <div className="small muted">
-              Your bonus rate is set by your own plan — from ₦200 up to ₦600 per invitee who joins. Invitees can buy
-              before you; once your plan is active your next referral pays at your plan's rate.
+              Every plan pays ₦100 per invitee who joins. Invitees can buy before you; once your plan is active your
+              next referral earns the same fixed bonus.
             </div>
           </div>
           <Link href="/dashboard#plans" className="btn">
@@ -148,7 +162,7 @@ export default function ReferralsPage() {
         <h2>Your referrals ({ref.directReferrals.length})</h2>
         {ref.directReferrals.length === 0 ? (
           <p className="muted">
-            No referrals yet — share your invite link. You earn {hasPlan ? naira(ref.yourRateKobo) : 'up to ₦600'} for
+            No referrals yet — share your invite link. You earn {hasPlan ? naira(ref.yourRateKobo) : '₦100'} for
             everyone who joins with it and buys a plan.
           </p>
         ) : (

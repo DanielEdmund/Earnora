@@ -53,15 +53,15 @@ export class BootstrapService implements OnModuleInit {
     const existing = await this.db.query(`SELECT count(*)::int AS n FROM tasks`);
     if (Number(existing.rows[0].n) > 0) return;
 
-    // budgets must cover the top plan payout (₦400 = 40_000 kobo) × quota,
+    // budgets must cover the top plan payout (₦800 = 80_000 kobo) × quota,
     // because approved tasks pay the CLAIMER'S PLAN rate, not the listed reward.
     const demo: Array<[string, string, string, number, number, number, boolean, string]> = [
       // title, category, description, reward, budget, quota, requires_admin, rules
-      ['3-minute consumer survey', 'survey', 'Answer 6 questions about your shopping habits.', 30_000, 4_000_000, 100, false, '{"requiredFields":["q1","q2","age"],"minChars":40}'],
-      ['Click & verify sponsored link', 'ad_click', 'Open the sponsor link and confirm the landing page headline.', 15_000, 8_000_000, 200, false, '{"requiredFields":["clickToken","headline"],"minChars":10}'],
-      ['Proofread Nigerian product copy', 'text_validation', 'Correct spelling/grammar in the supplied paragraph.', 50_000, 2_000_000, 50, true, '{"requiredFields":["corrected"],"minChars":80}'],
-      ['Test new fintech app onboarding', 'app_test', 'Install the beta build, finish onboarding, report friction points.', 150_000, 6_000_000, 40, true, '{"requiredFields":["device","screenshotsNote","friction"],"minChars":60}'],
-      ['Label 20 product images', 'text_validation', 'Assign the correct category to each image shown.', 80_000, 4_000_000, 30, true, '{"requiredFields":["labels"],"minChars":50}'],
+      ['3-minute consumer survey', 'survey', 'Answer 6 questions about your shopping habits.', 30_000, 8_000_000, 100, false, '{"requiredFields":["q1","q2","age"],"minChars":40}'],
+      ['Click & verify sponsored link', 'ad_click', 'Open the sponsor link and confirm the landing page headline.', 15_000, 16_000_000, 200, false, '{"requiredFields":["clickToken","headline"],"minChars":10}'],
+      ['Proofread Nigerian product copy', 'text_validation', 'Correct spelling/grammar in the supplied paragraph.', 50_000, 4_000_000, 50, true, '{"requiredFields":["corrected"],"minChars":80}'],
+      ['Test new fintech app onboarding', 'app_test', 'Install the beta build, finish onboarding, report friction points.', 150_000, 3_200_000, 40, true, '{"requiredFields":["device","screenshotsNote","friction"],"minChars":60}'],
+      ['Label 20 product images', 'text_validation', 'Assign the correct category to each image shown.', 80_000, 2_400_000, 30, true, '{"requiredFields":["labels"],"minChars":50}'],
     ];
     for (const [title, category, description, reward, budget, quota, reqAdmin, rules] of demo) {
       await this.db.query(

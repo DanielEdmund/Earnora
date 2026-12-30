@@ -9,6 +9,12 @@ export interface MailResult {
 }
 
 let transporter: Transporter | null = null;
+const pendingMail = new Set<Promise<MailResult>>();
+
+export function earnoraFrom(configuredFrom: string): { name: string; address: string } {
+  const bracketedAddress = /<\s*([^<>]+)\s*>/.exec(configuredFrom)?.[1];
+  return { name: 'Earnora', address: (bracketedAddress ?? configuredFrom).trim() };
+}
 
 function getTransport(): Transporter {
   if (!transporter) {
@@ -20,6 +26,8 @@ function getTransport(): Transporter {
       // local/dev relays (no TLS) are common; real providers negotiate STARTTLS
       ignoreTLS: config.smtp.port === 1025,
       connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 30_000,
     });
   }
   return transporter;
@@ -30,10 +38,24 @@ function getTransport(): Transporter {
  * (the endpoint still answers the same way for every address).
  */
 export async function sendMail(opts: { to: string; subject: string; text: string; html: string }): Promise<MailResult> {
+  const delivery = deliverMail(opts);
+  pendingMail.add(delivery);
+  try {
+    return await delivery;
+  } finally {
+    pendingMail.delete(delivery);
+  }
+}
+
+export async function waitForPendingMail(): Promise<void> {
+  await Promise.all(pendingMail);
+}
+
+async function deliverMail(opts: { to: string; subject: string; text: string; html: string }): Promise<MailResult> {
   if (!config.smtp.host) return { delivered: false, reason: 'SMTP_HOST not set' };
 
   try {
-    await getTransport().sendMail({ from: config.smtp.from, ...opts });
+    await getTransport().sendMail({ from: earnoraFrom(config.smtp.from), ...opts });
     return { delivered: true };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

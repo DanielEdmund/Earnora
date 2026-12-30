@@ -251,7 +251,8 @@ export default function TermsPage() {
             <>
               <p style={p}>
                 Withdrawals open only inside the advertised daily window (default 17:00–19:00 Africa/Lagos), require
-                an active plan, and are subject to a minimum amount (default ₦15,000) and a per-window limit.
+                an active plan, and are subject to a per-plan minimum (₦10,000 on Beginner, ₦15,000 on Intermediate,
+                ₦20,000 on Extreme) and a per-plan withdrawal due date (monthly, or every 2 weeks on Extreme).
               </p>
               <ul style={{ ...p, paddingLeft: 22, margin: '0 0 12px' }}>
                 <li style={li}>

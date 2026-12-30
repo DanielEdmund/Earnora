@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import Shell from '@/components/Shell';
 import { CategoryRow, GroupedBars, HBars, Legend } from '@/components/admin/Charts';
 import type { ChartSeries } from '@/components/admin/Charts';
@@ -219,6 +220,7 @@ const FEED_FILTERS: Array<{ key: string; label: string; kinds: FeedItem['kind'][
 ];
 
 const TASK_CATEGORIES = ['ad_click', 'social_follow', 'youtube_watch', 'instagram_follow', 'telegram_join', 'survey', 'text_validation', 'app_test'];
+const TASKS_PAGE_SIZE = 25;
 
 function timeAgo(iso: string | null | undefined): string {
   if (!iso) return '—';
@@ -262,7 +264,7 @@ function feedText(item: FeedItem): React.ReactNode {
 
 /* ── page ──────────────────────────────────────────────────────────────── */
 export default function AdminPage() {
-  const { me, loading, logout, refresh } = useAuth();
+  const { me, loading, error, logout, refresh } = useAuth();
 
   const [tab, setTab] = useState<Tab>('overview');
   const [days, setDays] = useState(14);
@@ -275,6 +277,8 @@ export default function AdminPage() {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [usersTotal, setUsersTotal] = useState(0);
   const [tasks, setTasks] = useState<TaskRow[]>([]);
+  const [tasksTotal, setTasksTotal] = useState(0);
+  const [tasksOffset, setTasksOffset] = useState(0);
 
   // queues (existing behaviour)
   const [queueStatus, setQueueStatus] = useState('queued_review');
@@ -346,14 +350,18 @@ export default function AdminPage() {
     }
   }, [isAdmin]);
 
-  const loadTasks = useCallback(async () => {
+  const loadTasks = useCallback(async (requestedOffset = tasksOffset) => {
     if (!isAdmin) return;
     try {
-      setTasks(await api<TaskRow[]>('/admin/tasks'));
+      const result = await api<{ rows: TaskRow[]; total: number }>(
+        `/admin/tasks?limit=${TASKS_PAGE_SIZE}&offset=${requestedOffset}`,
+      );
+      setTasks(result.rows);
+      setTasksTotal(result.total);
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message });
     }
-  }, [isAdmin]);
+  }, [isAdmin, tasksOffset]);
 
   const loadUsers = useCallback(async () => {
     if (!isAdmin) return;
@@ -432,6 +440,10 @@ export default function AdminPage() {
   }, [isAdmin, tab, loadSupport]);
 
   useEffect(() => {
+    if (isAdmin && tab === 'tasks') void loadTasks();
+  }, [isAdmin, tab, loadTasks]);
+
+  useEffect(() => {
     const t = setTimeout(() => {
       setQ(search.trim());
       setOffset(0);
@@ -506,7 +518,9 @@ export default function AdminPage() {
     try {
       await api(`/admin/tasks/${id}`, { method: 'DELETE' });
       setMsg({ kind: 'success', text: `Task “${title}” deleted` });
-      await Promise.all([loadTasks(), loadCore()]);
+      const nextOffset = tasks.length === 1 && tasksOffset > 0 ? Math.max(0, tasksOffset - TASKS_PAGE_SIZE) : tasksOffset;
+      setTasksOffset(nextOffset);
+      await Promise.all([loadTasks(nextOffset), loadCore()]);
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message });
     }
@@ -540,7 +554,8 @@ export default function AdminPage() {
       });
       setMsg({ kind: 'success', text: `Task “${nt.title}” published${nt.planKey ? ` to the ${nt.planKey} plan feed` : ''}` });
       setNt({ ...nt, title: '', description: '', link: '', planKey: '' });
-      await Promise.all([loadTasks(), loadCore()]);
+      setTasksOffset(0);
+      await Promise.all([loadTasks(0), loadCore()]);
     } catch (err) {
       setMsg({ kind: 'error', text: (err as Error).message });
     } finally {
@@ -556,11 +571,25 @@ export default function AdminPage() {
   }
 
   /* ── guards ──────────────────────────────────────────────────────────── */
-  if (loading || !me) {
+  if (loading) {
     return (
       <div className="auth-wrap">
         <div className="auth-card center">
           <span className="spinner" style={{ color: 'var(--accent)' }} />
+        </div>
+      </div>
+    );
+  }
+
+  if (!me) {
+    return (
+      <div className="auth-wrap">
+        <div className="auth-card center">
+          <p className="muted mb">{error || "Couldn't load admin."}</p>
+          <div className="flex gap" style={{ justifyContent: 'center' }}>
+            <button className="btn sm" onClick={() => void refresh()}>Retry</button>
+            <Link href="/login" className="btn secondary sm">Sign in</Link>
+          </div>
         </div>
       </div>
     );
@@ -1009,6 +1038,27 @@ export default function AdminPage() {
                 })}
               </tbody>
             </table>
+          </div>
+          <div className="row mt" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="muted small">
+              {tasksTotal === 0 ? 0 : tasksOffset + 1}–{Math.min(tasksOffset + tasks.length, tasksTotal)} of {tasksTotal}
+            </span>
+            <div className="flex gap">
+              <button
+                className="btn secondary sm"
+                disabled={tasksOffset === 0}
+                onClick={() => setTasksOffset(Math.max(0, tasksOffset - TASKS_PAGE_SIZE))}
+              >
+                <i className="fa-solid fa-chevron-left" /> Previous
+              </button>
+              <button
+                className="btn secondary sm"
+                disabled={tasksOffset + TASKS_PAGE_SIZE >= tasksTotal}
+                onClick={() => setTasksOffset(tasksOffset + TASKS_PAGE_SIZE)}
+              >
+                Next <i className="fa-solid fa-chevron-right" />
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1502,8 +1552,8 @@ export default function AdminPage() {
               </label>
             </div>
             <p className="muted small" style={{ marginTop: -4 }}>
-              Claimers are paid their plan&apos;s rate (up to ₦400 per approval), so budget must be at least ₦400 ×
-              quota — e.g. quota 100 needs a ₦40,000 budget. Categories are free text: try <b>ad_click</b>,{' '}
+              Claimers are paid their plan&apos;s rate (up to ₦800 per approval), so budget must be at least ₦800 ×
+              quota — e.g. quota 100 needs an ₦80,000 budget. Categories are free text: try <b>ad_click</b>,{' '}
               <b>social_follow</b>, <b>youtube_watch</b>, <b>telegram_join</b>.
             </p>
             <label className="field">

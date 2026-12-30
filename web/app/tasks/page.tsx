@@ -142,12 +142,26 @@ export default function TasksPage() {
     }
   }
 
-  if (loading || !me) {
+  if (loading) {
     return (
       <div className="auth-wrap">
         <div className="auth-card center">
           <span className="spinner" style={{ color: 'var(--accent)' }} />
           <p className="muted mt">Loading tasks…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!me) {
+    return (
+      <div className="auth-wrap">
+        <div className="auth-card center">
+          <p className="muted mb">{error || "Couldn't load tasks."}</p>
+          <div className="flex gap" style={{ justifyContent: 'center' }}>
+            <button className="btn sm" onClick={() => void refresh()}>Retry</button>
+            <Link href="/login" className="btn secondary sm">Sign in</Link>
+          </div>
         </div>
       </div>
     );

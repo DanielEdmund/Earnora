@@ -3,6 +3,24 @@ import { hasLeadingZeroBits } from '../src/common/pow';
 import { applyBps, formatNaira, nairaToKobo } from '../src/common/money';
 import { currentWindowDate, isWindowOpen, nowInTz, parseWindow, windowStatus } from '../src/common/time';
 import { detectImage, MAX_PROOF_BYTES, screenshotOf, structuralFailure } from '../src/tasks/proof';
+import { PLANS } from '../src/plans/plans';
+import { earnoraFrom } from '../src/mail/mailer';
+
+describe('earning plan rates', () => {
+  test('uses the requested task and referral rewards', () => {
+    expect(PLANS.beginner.taskRewardKobo).toBe(20_000);
+    expect(PLANS.intermediate.taskRewardKobo).toBe(50_000);
+    expect(PLANS.extreme.taskRewardKobo).toBe(80_000);
+    expect(Object.values(PLANS).map((plan) => plan.referralBonusKobo)).toEqual([10_000, 10_000, 10_000]);
+  });
+
+  describe('mail sender identity', () => {
+    test('uses Earnora as the display name and preserves the configured mailbox', () => {
+      expect(earnoraFrom('Me <owner@example.com>')).toEqual({ name: 'Earnora', address: 'owner@example.com' });
+      expect(earnoraFrom('owner@example.com')).toEqual({ name: 'Earnora', address: 'owner@example.com' });
+    });
+  });
+});
 
 describe('money helpers', () => {
   test('naira ↔ kobo round-trip is exact (no floats leak)', () => {

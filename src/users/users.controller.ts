@@ -2,7 +2,7 @@ import { Controller, Get, Inject, Req } from '@nestjs/common';
 import { Public, Roles } from '../auth/decorators';
 import { DB, Db } from '../common/db';
 import { config } from '../config';
-import { COUNTED_CLAIM_STATES, LAGOS_DAY_START_SQL } from '../plans/plans';
+import { COUNTED_CLAIM_STATES, LAGOS_DAY_START_SQL, planDef } from '../plans/plans';
 
 @Controller()
 export class UserController {
@@ -51,7 +51,8 @@ export class UserController {
       wallet: wallet.rows[0],
       stats: stats.rows[0],
       settings: {
-        minWithdrawalKobo: config.withdrawal.minKobo,
+        minWithdrawalKobo: planDef(user.rows[0]?.plan)?.minWithdrawalKobo ?? config.withdrawal.minKobo,
+        withdrawalDue: planDef(user.rows[0]?.plan)?.withdrawalDue ?? 'monthly',
         withdrawalWindow: config.withdrawal.window,
         timezone: config.withdrawal.tz,
       },

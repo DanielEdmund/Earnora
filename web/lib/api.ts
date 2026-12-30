@@ -97,7 +97,11 @@ function parseBody(text: string): any {
  *  body is an HTML error page from the proxy (API briefly down). */
 function httpError(status: number, data: any, text: string): string {
   if (typeof data === 'object' && data !== null) {
-    return Array.isArray(data.message) ? data.message.join(', ') : data.message || data.error || '';
+    const message = Array.isArray(data.message) ? data.message.join(', ') : data.message || data.error || '';
+    // The Next proxy's generic 500 is not an API validation error — show the
+    // same actionable outage message a transport failure gets.
+    if (status >= 500 && (!message || /internal server error/i.test(message))) return UNREACHABLE_MSG;
+    return message;
   }
   if (status >= 500) return UNREACHABLE_MSG;
   return text;

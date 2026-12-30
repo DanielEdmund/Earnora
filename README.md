@@ -2,7 +2,7 @@
 
 Production-oriented reference implementation of the architecture blueprint:
 NestJS modular monolith with an **idempotent double-effect ledger**, **admin-approved
-paid task-access plans** (Beginner ₦3,000 / Intermediate ₦6,500 / Extreme ₦10,500 —
+paid task-access plans** (Beginner ₦3,500 / Intermediate ₦7,000 / Extreme ₦14,500 -
 they gate the task feed and withdrawals), **flat plan-rate referral bonuses**,
 **controlled withdrawal windows** with an async payout batcher, and **bot/fraud
 guardrails** (device-fingerprint mesh, IP /24 farm flags, proof-of-work claim gating,
@@ -14,11 +14,11 @@ via env vars — the module boundaries match the blueprint's microservice seams.
 
 ## Plans (the product model)
 
-| Plan | Price (one-time, no expiry) | Tasks/day | Per task | Per referral who joins |
-|---|---|---|---|---|
-| Beginner | ₦3,000 | 3 | ₦200 | ₦200 |
-| Intermediate | ₦6,500 | 6 | ₦300 | ₦400 |
-| Extreme | ₦10,500 | 10 | ₦400 | ₦600 |
+| Plan | Price (one-time, no expiry) | Tasks/day | Per task | Per referral who joins | Min withdrawal | Withdrawal due |
+|---|---|---|---|---|---|---|
+| Beginner | ₦3,500 | 2 | ₦200 | ₦100 | ₦10,000 | Monthly |
+| Intermediate | ₦7,000 | 2 | ₦500 | ₦100 | ₦15,000 | Monthly |
+| Extreme | ₦14,500 | 2 | ₦800 | ₦100 | ₦20,000 | Every 2 weeks |
 
 - Source of truth: `src/plans/plans.ts` (API) + `web/lib/plans.ts` (UI), catalog at `GET /plans`.
 - Purchasing a plan settles through `/payments/initialize` (manual bank transfer,
@@ -27,10 +27,13 @@ via env vars — the module boundaries match the blueprint's microservice seams.
   referral bonus. Self-attested payments grant nothing until the owner verifies
   the money landed — the PSP webhook only runs when `PSP_MODE` is a real provider.
 - Daily task quotas reset at midnight Africa/Lagos; per-task payout is the claimer's
-  **plan rate**, not the task's listed reward (advertiser budgets must cover ₦400 × quota).
+  **plan rate**, not the task's listed reward (advertiser budgets must cover ₦800 × quota).
+- Owner social tasks (WhatsApp, TikTok and Telegram groups/pages) are seeded by
+  `scripts/seed-tasks.mjs`. All are universal (visible to all plans); the plan still decides
+  how many a user may claim per day - Beginner 2, Intermediate 2, Extreme 2.
 - Referral bonus: paid on the referred user's plan purchase to their **direct referrer**,
   at the **referrer's own plan rate** (no plan → no bonus). One plan per account.
-- Withdrawals require a plan; minimum **₦15,000** (`MIN_WITHDRAWAL_KOBO`).
+- Withdrawals require a plan; minimum and due date come from the plan (₦10,000/monthly, ₦15,000/monthly, ₦20,000/every 2 weeks). `MIN_WITHDRAWAL_KOBO` is only a fallback for a user with no plan.
 
 ## Quick start
 
@@ -51,6 +54,11 @@ npm run build && npm start           # API on :3000
 cd web && npm run build && npm start # Web on :3001
 ```
 
+Do not run `npm run build` inside `web/` while `npm run dev` is still running:
+both write to `web/.next`, which makes the dev server serve stale chunks and
+return `Internal Server Error` on `/api/*`. If that happens, stop the dev server,
+delete `web/.next`, then run `npm run dev` again.
+
 (In production run each under a process manager, e.g. `pm2 start npm --name api -- run start:prod`
 and `pm2 start npm --name web -- start` inside `web/`, with `pm2 save` — same auto-restart
 behaviour as `npm run dev`.)
@@ -63,12 +71,12 @@ behaviour as `npm run dev`.)
 | `/login` | Login / register (prefills referral code from `?ref=` links) — the cinematic intro screen |
 | `/dashboard` | Balance hero + plan status, quick actions, stats, **plan pricing cards** (Buy → deposit popup with Opay account) |
 | `/tasks` | Task feed — **mines the proof-of-work challenge in the browser** (WebCrypto), daily-quota meter, claim → dynamic proof form driven by each task's `validation_rules`; locked until a plan is bought |
-| `/wallet` | Balance cards, live withdrawal-window indicator, withdraw form (min ₦15,000), full ledger statement; plan banner when locked |
+| `/wallet` | Balance cards, live withdrawal-window indicator, withdraw form (per-plan minimum and due date), full ledger statement; plan banner when locked |
 | `/referrals` | Copyable referral link, per-plan bonus rates, network table with each referral's plan |
 | `/admin` | Review queue (approve/reject with reason), payout queue, fraud flags, **support inbox** (answer the chatbot's escalations — replies drop back into the user's chat), publish-task form — visible only to `role=admin` |
 | `/home` | 308 permanent redirect → `/` (the marketing page moved to `/` so the site has one homepage, not two copies of the same content) |
 | `/plans` | Public plan comparison — prices, daily quotas, per-task and per-referral rates, how manual bank-transfer approval works |
-| `/payouts` | Public withdrawal rules — ₦15,000 minimum, the 17:00–19:00 WAT window, retries, auto-reversal, statement |
+| `/payouts` | Public withdrawal rules — per-plan minimums and due dates, the 17:00–19:00 WAT window, retries, auto-reversal, statement |
 | `/referral-program` | Public referral explainer — flat rate table, worked example, anti-farming rules |
 | `/help` | Public help centre — getting started, why a task did not pay, account & security, support |
 | `/terms` | Public terms & policy (server-rendered content, linked from the register consent checkbox) |
@@ -88,7 +96,7 @@ behaviour as `npm run dev`.)
   the generated sitemap/robots URLs use your real domain instead of the deployment
   URL.
 
-- Talks to the API **same-origin**: the browser only ever calls `/api/*` on the
+- By default, the browser talks to the API **same-origin**: it calls `/api/*` on the
   page's own host (PC, phone or production domain) and the Next server proxies
   it to the API (`next.config.mjs` → `API_PROXY_ORIGIN`, default
   `http://localhost:3000`). No CORS, no second port, no wrong-host failures —
@@ -115,7 +123,7 @@ docker compose up -d
 
 Copy `.env.example` → `.env` to tune windows, fees, fraud limits.
 
-## Deploying to Vercel (one project, one URL)
+## Deploying the full stack to Vercel (one project, one URL)
 
 The whole stack ships as a **single Vercel project rooted at `web/`** — no second
 service, no separate API host:
@@ -132,18 +140,15 @@ service, no separate API host:
   Vercel — always set it.
 - **Migrations** run at boot when the `migrations/` folder is present; on Vercel it
   is not part of the function bundle, so `web/vercel.json` runs `npm run migrate`
-  as part of **every build** (`buildCommand`) — deploys apply pending migrations
-  automatically, right after `nest build` and before `next build`. You can still
-  apply them by hand (idempotent, tracked in `schema_migrations`):
+  during builds when `NEXT_PUBLIC_API_URL` is unset. You can still apply them by
+  hand (idempotent, tracked in `schema_migrations`):
   ```bash
   npm run build
   DATABASE_URL=postgres://… npm run migrate
   ```
-- **Background workers** (outbox relay, payout batcher, task janitor) have no
-  `setInterval` on Vercel: they are ticked after responses (throttled, ~45s) plus a
-  daily safety-net cron (`web/vercel.json`, `0 16 * * *` UTC — the Hobby plan only
-  allows one cron per day; the endpoint requires `Authorization: Bearer $CRON_SECRET`
-  or `?secret=`).
+- **Background workers** (outbox relay, payout batcher, task janitor) are ticked
+  after Vercel responses (throttled, ~45s); on Render they run on the long-lived
+  API process.
 - **Proof screenshots** live in the `proof_files` table (bytes), not on disk —
   serverless filesystems are read-only and ephemeral. Upload cap is **4 MB**
   (Vercel's 4.5 MB request-body limit).
@@ -154,7 +159,7 @@ service, no separate API host:
   | `DATABASE_URL` | required — pooled Postgres connection string |
   | `JWT_SECRET` | required — ≥ 32 random chars (production refuses short/dev values) |
   | `ADMIN_PASSWORD` | required — strong; boot re-hashes `admin@earnora.local`'s login |
-  | `CRON_SECRET` | required — protects `GET /api/cron/tick` |
+  | `CRON_SECRET` | optional — protects `GET /api/cron/tick` if called directly |
   | `WEBHOOK_SECRET` | required only when `PSP_MODE` ≠ `simulated` |
   | `SEED_DEMO` | `false` in production |
   | `SMTP_HOST/PORT/USER/PASSWORD/FROM` | optional but needed for password-reset emails |
@@ -165,6 +170,32 @@ service, no separate API host:
   vercel env add DATABASE_URL production
   vercel --prod                     # buildCommand runs the API + web builds
   ```
+
+## Render backend with Vercel frontend
+
+The root [render.yaml](./render.yaml) Blueprint defines a Frankfurt Node API
+service and a private PostgreSQL database. It creates a **fresh** database; it
+does not copy the local `.pglite` data. Render applies database migrations and
+creates the admin account when the API starts. Demo tasks are disabled; publish
+tasks from the admin dashboard after launch.
+
+1. Push this repository to GitHub and create a Blueprint in the Render
+   Dashboard from that repository. Review Render's current pricing for the
+   selected web and PostgreSQL plans before confirming resource creation.
+2. Enter `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` when prompted. Configure
+   the SMTP variables (`SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, and `MAIL_FROM`)
+   to enable password-reset emails; use a sender address accepted by your mail
+   provider.
+3. After the Render API is live, copy its `https://…onrender.com` URL into
+   Vercel as `NEXT_PUBLIC_API_URL` for each environment, with no trailing
+   slash, then redeploy the frontend. API calls and proof uploads will then go
+   directly to Render.
+4. Check `https://<your-render-service>.onrender.com/health`; it should report
+   a healthy database and cache.
+
+When `NEXT_PUBLIC_API_URL` is set, Vercel skips build-time database migrations
+and the Vercel cron is disabled; the Render API owns migrations and runs its
+background workers. This avoids opening a second database from Vercel.
 
 ## Demo walkthrough (curl)
 
@@ -198,7 +229,7 @@ curl -s -X POST $BASE/admin/payments/EARN_yyyy/approve -H "authorization: Bearer
 #    (reject with: .../reject and a JSON body of {"reason":"..."})
 
 # 4. bob buys a plan → same manual flow: initialize, then admin approval
-#    settles it ONCE: bob's plan assigned + alice credited the FLAT ₦200 bonus
+#    settles it ONCE: bob's plan assigned + alice credited the FLAT ₦100 bonus
 curl -s -X POST $BASE/payments/initialize -H "authorization: Bearer $BOB_TOKEN" -H 'content-type: application/json' \
   -d '{"planKey":"beginner"}'
 curl -s -X POST $BASE/admin/payments/EARN_xxxx/approve -H "authorization: Bearer $ADMIN_TOKEN"
@@ -215,12 +246,12 @@ curl -s -X POST $BASE/tasks/<TASK_ID>/submit -H "authorization: Bearer $BOB_TOKE
   -H 'content-type: application/json' \
   -d '{"payload":{"q1":"yes","q2":"weekly","age":"25","__comment":"long enough answer"}}'
 
-# 7. wallet + withdrawal (plan-gated, window-gated; min ₦15,000 = 1500000 kobo)
+# 7. wallet + withdrawal (plan-gated, window-gated; per-plan minimum, e.g. ₦10,000 = 1000000 kobo on Beginner)
 curl -s $BASE/wallet -H "authorization: Bearer $BOB_TOKEN"
 curl -s $BASE/withdrawals/window
 curl -s -X POST $BASE/withdrawals -H "authorization: Bearer $BOB_TOKEN" \
   -H 'content-type: application/json' \
-  -d '{"amountKobo":1500000,"bankCode":"058","accountNumber":"0123456789"}'
+  -d '{"amountKobo":1000000,"bankCode":"058","accountNumber":"0123456789"}'
 curl -s $BASE/withdrawals -H "authorization: Bearer $BOB_TOKEN"
 ```
 
@@ -279,9 +310,9 @@ curl -s $BASE/admin/withdrawals/queue -H "authorization: Bearer $ADMIN_TOKEN"
 ## Operational notes
 
 - `GET /health` — db/cache probes.
-- `GET /plans` — public plan catalog + current min withdrawal.
+- `GET /plans` — public plan catalog (each plan now includes `minWithdrawalKobo` and `withdrawalDue`).
 - Withdrawal windows: `WITHDRAWAL_WINDOW=17:00-19:00`, `WITHDRAWAL_TZ=Africa/Lagos`.
-- Minimum withdrawal: `MIN_WITHDRAWAL_KOBO` (default `1500000` = ₦15,000).
+- Minimum withdrawal and due date are per plan (see the table above); `MIN_WITHDRAWAL_KOBO` (default `1500000`) is only a fallback for users without a plan.
 - Failed transfers retry up to `WITHDRAWAL_MAX_ATTEMPTS`, then auto-reverse to the user
   with a ledger entry (`withdrawal_reversal`).
 - Simulated bank failures: any account number starting with `99`.
