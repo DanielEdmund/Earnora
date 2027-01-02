@@ -17,11 +17,11 @@ import path from 'node:path';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
-// Must cover the highest plan payout (₦400 = 40_000 kobo) × quota, because an
+// Must cover the highest plan payout (₦800 = 80_000 kobo) × quota, because an
 // approved task pays the claimer's plan rate, not the listed reward.
-const MAX_PLAN_REWARD_KOBO = 40_000;
+const MAX_PLAN_REWARD_KOBO = 80_000;
 const QUOTA = 100;
-const BUDGET_KOBO = MAX_PLAN_REWARD_KOBO * QUOTA; // ₦40,000
+const BUDGET_KOBO = MAX_PLAN_REWARD_KOBO * QUOTA; // ₦80,000
 const RULES = JSON.stringify({ proof: 'screenshot' });
 const REQUIRES_ADMIN = true; // membership/follow must be checked by the owner
 
